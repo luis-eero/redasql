@@ -15,6 +15,8 @@ class CommandArgs:
     wait_interval_sec: float
     timeout_count: int
     debug: bool
+    command_query: Optional[str] = None
+    format: Optional[str] = None
 
     def to_dict(self):
         return dataclasses.asdict(self)

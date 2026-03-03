@@ -256,3 +256,56 @@ class CliTest(TestCase):
         expected_result = f'{file_name} is not exists.'
         print(stdout)
         self.assertIn(expected_result, stdout)
+
+
+class CommandFlagTest(TestCase):
+    """
+    need docker
+    Tests for -c (command) and -f (format) flags.
+    """
+
+    def test_command_flag(self):
+        p = create_redasql_process('-c "select Code, Name from country order by Code limit 3;"')
+        stdout, stderr = p.communicate()
+        stdout = stdout.decode('utf-8')
+        expected = dedent("""\
+        +--------+-------------+
+        | Code   | Name        |
+        |--------+-------------|
+        | ABW    | Aruba       |
+        | AFG    | Afghanistan |
+        | AGO    | Angola      |
+        +--------+-------------+
+        """)
+        print(stdout)
+        self.assertIn(expected, stdout)
+        self.assertEqual(p.returncode, 0)
+
+    def test_command_flag_with_csv_format(self):
+        p = create_redasql_process('-f csv -c "select Code, Name from country order by Code limit 3;"')
+        stdout, stderr = p.communicate()
+        stdout = stdout.decode('utf-8')
+        print(stdout)
+        self.assertIn('Code,Name', stdout)
+        self.assertIn('ABW,Aruba', stdout)
+
+    def test_command_flag_with_markdown_format(self):
+        p = create_redasql_process('-f markdown -c "select Code, Name from country order by Code limit 3;"')
+        stdout, stderr = p.communicate()
+        stdout = stdout.decode('utf-8')
+        expected = dedent("""\
+        | Code   | Name        |
+        |--------|-------------|
+        | ABW    | Aruba       |
+        | AFG    | Afghanistan |
+        | AGO    | Angola      |
+        """)
+        print(stdout)
+        self.assertIn(expected, stdout)
+
+    def test_command_flag_auto_appends_semicolon(self):
+        p = create_redasql_process('-c "select Code from country order by Code limit 1"')
+        stdout, stderr = p.communicate()
+        stdout = stdout.decode('utf-8')
+        print(stdout)
+        self.assertIn('ABW', stdout)

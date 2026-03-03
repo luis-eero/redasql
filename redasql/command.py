@@ -91,10 +91,10 @@ class MainCommand:
     def splash(self):
         print(dedent(f"""
          ____          _       ____   ___  _     
-        |  _ \ ___  __| | __ _/ ___| / _ \| |    
-        | |_) / _ \/ _` |/ _` \___ \| | | | |    
+        |  _ \\ ___  __| | __ _/ ___| / _ \\| |    
+        | |_) / _ \\/ _` |/ _` \\___ \\| | | | |    
         |  _ <  __/ (_| | (_| |___) | |_| | |___ 
-        |_| \_\___|\__,_|\__,_|____/ \__\_\_____|
+        |_| \\_\\___|\\_\\__,_|\\__,_|____/ \\__\\_\\_____|
                                                  
             - redash query cli tool -
 
@@ -216,7 +216,18 @@ class MainCommand:
 def main():
     args = init()
     try:
-        command = MainCommand(**args.to_dict())
+        command_query = args.command_query
+        fmt = args.format
+        init_dict = args.to_dict()
+        del init_dict['command_query']
+        del init_dict['format']
+        command = MainCommand(**init_dict)
+        if fmt:
+            command.formatter = formatter_factory(FormatterType(fmt))
+        if command_query:
+            query = command_query if command_query.rstrip().endswith(';') else command_query + ';'
+            command.execute_query_handler(query)
+            return
         command.splash()
         command.load_config_from_rc_file()
     except Exception as e:
@@ -293,6 +304,19 @@ def init():
         action='store_true',
         default=False,
     )
+    parser.add_argument(
+        '-c',
+        '--command',
+        help='execute a single query and exit (non-interactive mode)',
+        default=None,
+    )
+    parser.add_argument(
+        '-f',
+        '--format',
+        help='output format: table, markdown, markdown_with_sql, csv',
+        choices=FormatterType.values(),
+        default=None,
+    )
     args = parser.parse_args()
     return CommandArgs(
         api_key=args.api_key,
@@ -303,6 +327,8 @@ def init():
         timeout_count=args.timeout_count,
         ignore_rc=args.ignore_rc,
         debug=args.debug,
+        command_query=args.command,
+        format=args.format,
     )
 
 
