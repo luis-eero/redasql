@@ -124,6 +124,10 @@ class ConnectCommandExecutor(MetaCommandBase):
         return 'SELECT DATASOURCE.'
 
     def exec(self, data_source_name: str = None, *args, **kwargs) -> Optional[MetaCommandReturnList]:
+        # Join args to support data source names with spaces
+        if data_source_name and args:
+            data_source_name = ' '.join([data_source_name] + list(args))
+        
         if not data_source_name:
             data_sources = self.client.get_data_sources()
             for ds in data_sources:
